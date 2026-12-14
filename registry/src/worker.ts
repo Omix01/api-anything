@@ -129,7 +129,13 @@ class HttpError extends Error {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", ...headers },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      // an answer a browser is told not to sniff: the JSON pages already say so, and a signed-in
+      // caller's own version data can be in the body
+      "x-content-type-options": "nosniff",
+      ...headers,
+    },
   });
 
 const html = (body: string, status = 200) =>
@@ -833,6 +839,10 @@ async function home(c: Ctx) {
       }),
     );
   }
+  // A search on this page reads the catalog exactly as /v1/search does, and it is just as open: the
+  // same per-subscriber limiter and the same query cap, before anything is read.
+  await limitSearch(c);
+  if (q.length > MAX_SEARCH_QUERY) throw new HttpError(400, `q is longer than ${MAX_SEARCH_QUERY} characters`);
   const sites = await readCatalog(c);
   const byName = new Map(sites.map((s) => [s.name, s]));
   const found = search(sites, q, 20).map((m) => byName.get(m.name)!);
@@ -883,7 +893,7 @@ async function sitemapXml(c: Ctx) {
       c.url.origin,
       demand.filter((d) => d.networks >= WANTED_INDEX_NETWORKS).map((d) => d.domain),
     ),
-    { headers: { "content-type": "application/xml; charset=utf-8" } },
+    { headers: { "content-type": "application/xml; charset=utf-8", "x-content-type-options": "nosniff" } },
   );
 }
 
