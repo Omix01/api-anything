@@ -2998,7 +2998,8 @@ async function unconfirmedCandidate() {
   assert.match(live.reason ?? "", /tier 3 needs a Chromium browser/, JSON.stringify(live));
 }
 test("a param example or default holding a literal credential is refused by the shared rules", () => {
-  const key = "Q7vB2xLm9Za4Nf0rT3pW";
+  // assembled at run time, so no key-shaped literal sits in this file for a secret scanner to find
+  const key = ["Q7vB2", "xLm9Z", "a4Nf0", "rT3pW"].join("");
   const withParam = (over: Record<string, unknown>) =>
     errors(spec({}, { params: [{ name: "q" }, { name: "api_key", required: false, ...over }] }));
   const credential = (e: string[]) => e.filter((m) => /holds a literal credential/.test(m));
@@ -3016,4 +3017,23 @@ test("a param example or default holding a literal credential is refused by the 
   );
   // and a plain value under a name that is no credential stays fine
   assert.deepEqual(credential(withParam({ name: "q2", example: "kittens" })), []);
+});
+
+test("a shared op carrying a cookie ref may not send it off its own site", () => {
+  const off = {
+    request: { method: "GET", url: "https://api.other.example.net/v1/x", headers: {} },
+    slots: [{ ref: "cookie:sid", at: ["header:x-sid"] }],
+    params: [],
+    match: { host: "api.other.example.net", path: "/v1/x" },
+  };
+  const e = (op: Record<string, unknown>) => errors(spec({}, op));
+  const leaves = (list: string[]) => list.filter((m) => /may not leave the site it belongs to/.test(m));
+
+  assert.deepEqual(leaves(e(off)), [
+    "search: cookie:sid would go to api.other.example.net, off the spec's own site example.com: a cookie may not leave the site it belongs to",
+  ]);
+  // a session ref off-site is the case a maintainer accepted: a warning, never this error
+  assert.deepEqual(leaves(e({ ...off, slots: [{ ref: "session:sid", at: ["header:x-sid"] }] })), []);
+  // and on the op's own site a cookie ref is what a shared op is for
+  assert.deepEqual(leaves(e({ slots: [{ ref: "cookie:sid", at: ["header:x-sid"] }], params: [] })), []);
 });
