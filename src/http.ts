@@ -774,13 +774,14 @@ export async function send(
   if (opts.publicOnly) await refusePrivate(op, req.url);
   await pace(opts.site, opts.minIntervalMs, opts.budget);
   const timeoutMs = opts.timeoutMs ?? 30_000;
+  // Start the clock before the timer, so the reported elapsed time covers the whole bound.
+  const t0 = performance.now();
   const signal = AbortSignal.timeout(timeoutMs);
   let hop: RequestWithFileBody = {
     ...req,
     body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body,
     ...(req.method === "GET" || req.method === "HEAD" ? { bodyBytes: undefined } : {}),
   };
-  const t0 = performance.now();
   // Cookies set along the way (a consent or session bootstrap hop) ride on the next hop, as in a browser.
   let jar = session.cookies;
   const setCookies: StoredCookie[] = [];

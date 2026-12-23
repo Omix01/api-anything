@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test as nodeTest } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadSettings, QUESTION, saveSettings, settingsFile, VERIFY_QUESTION } from "../src/identity.js";
 import {
@@ -22,6 +22,9 @@ import {
   summary,
   VERSION,
 } from "../src/setup.js";
+
+const test = (name: string, fn: () => void | Promise<void>) =>
+  nodeTest(name, { skip: process.platform === "win32" && "POSIX shell fakes and PATH" }, fn);
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKILL = readFileSync(join(ROOT, "skills", "api-anything", "SKILL.md"), "utf8");

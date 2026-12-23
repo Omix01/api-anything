@@ -116,7 +116,7 @@ after(() => {
   } catch {
     /* none left */
   }
-  rmSync(TMP, { recursive: true, force: true });
+  rmSync(TMP, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 /* ------------------------------------------------------------ runTrigger */
@@ -857,7 +857,9 @@ describe("write interception and tier-2 timeouts", { skip: noChrome }, () => {
 
 /* ------------------------------------------------------------ two processes, one profile */
 
-describe("two processes sharing the Chrome profile; signals and zombies", { skip: noChrome }, () => {
+describe("two processes sharing the Chrome profile; signals and zombies", {
+  skip: process.platform === "win32" ? "uses POSIX process listing and signals" : noChrome,
+}, () => {
   let fx: EdgeFixture;
   let home: string;
   before(async () => {

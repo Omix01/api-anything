@@ -909,7 +909,7 @@ test("shutdown lets a library caller's process exit soon after its last call, th
   writeFileSync(join(bundled, "demo.json"), JSON.stringify({ ...local, baseUrl: base }));
   shareOn();
   fake.hang = true;
-  const src = (f: string) => JSON.stringify(fileURLToPath(new URL(`../src/${f}`, import.meta.url)));
+  const src = (f: string) => JSON.stringify(new URL(`../src/${f}`, import.meta.url).href);
   const script = `const { setBundledDir } = await import(${src("store.ts")});
 const { call, shutdown } = await import(${src("index.ts")});
 setBundledDir(${JSON.stringify(bundled)});

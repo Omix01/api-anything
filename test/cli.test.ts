@@ -705,7 +705,7 @@ describe("mcp setup", () => {
     for (const line of [
       /claude mcp add --scope user -e \S+ api-anything -- /,
       /codex mcp add api-anything --env \S+ -- /,
-      /gemini mcp add --scope user -e \S+ api-anything \S+ -- /,
+      /gemini mcp add --scope user -e \S+ api-anything (?:'[^']*'|\S+) -- /,
       /code --add-mcp '/,
       /~\/\.cursor\/mcp\.json/,
       /claude_desktop_config\.json/,
@@ -733,7 +733,7 @@ describe("mcp setup", () => {
     for (const line of [
       /claude mcp add --scope user -e \S+ -e \S+ api-anything -- /,
       /codex mcp add api-anything --env \S+ --env \S+ -- /,
-      /gemini mcp add --scope user -e \S+ -e \S+ api-anything \S+ -- /,
+      /gemini mcp add --scope user -e \S+ -e \S+ api-anything (?:'[^']*'|\S+) -- /,
     ])
       assert.match(r.stdout, line);
     const entry = cursorEntry(r.stdout);
@@ -743,7 +743,9 @@ describe("mcp setup", () => {
     });
   });
 
-  test("the printed commands survive a shell: a path with a space or a quote stays one word", () => {
+  test("the printed commands survive a shell: a path with a space or a quote stays one word", {
+    skip: process.platform === "win32" && "requires POSIX sh",
+  }, () => {
     const launch = {
       command: "/opt/my node/bin/node",
       args: ["/it's/cli.js", "mcp"],
@@ -1000,7 +1002,9 @@ describe("add from a saved capture", () => {
     return { ...r, out: JSON.parse(r.stdout) };
   };
 
-  test("--example2 with --from and no --from2 is refused, and the way it says to go works", async () => {
+  test("--example2 with --from and no --from2 is refused, and the way it says to go works", {
+    skip: process.platform === "win32" && "requires POSIX sh",
+  }, async () => {
     const r = await add("twice", "alice", "--example name=alice --example2 name=bob");
     assert.equal(r.code, 1, r.stdout);
     assert.match(r.out.error, /--example2 .*--from2/);
@@ -1013,7 +1017,9 @@ describe("add from a saved capture", () => {
     assert.doesNotMatch(both.out.warnings.join("\n"), /one example/, "the two captures were diffed");
   });
 
-  test("the capture that refusal asks for repeats how the first was made: --write, steps, quoting", async () => {
+  test("the capture that refusal asks for repeats how the first was made: --write, steps, quoting", {
+    skip: process.platform === "win32" && "requires POSIX sh",
+  }, async () => {
     const refused = async (capture: string, ...flags: string[]) => {
       const r = await cli("add", "demo", "send", "--from", capture, ...flags);
       assert.equal(r.code, 1, r.stdout);

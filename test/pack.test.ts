@@ -12,7 +12,11 @@ test("the package ships dist, Bun source, every bundled spec and the skill, and 
   skip: !existsSync(new URL("../dist/cli.js", import.meta.url)) && "dist is not built",
 }, () => {
   const [packed] = JSON.parse(
-    execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: ROOT, encoding: "utf8" }),
+    execFileSync(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      ["pack", "--dry-run", "--json", "--ignore-scripts"],
+      { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32" },
+    ),
   ) as { files: { path: string }[] }[];
   const files = packed!.files.map((f) => f.path);
   assert.deepEqual(packProblems(files), []);

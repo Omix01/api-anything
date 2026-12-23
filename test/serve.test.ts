@@ -209,7 +209,7 @@ test("serve: the token file is made once, 0600, and API_ANYTHING_TOKEN wins over
     const first = serveToken();
     assert.equal(first.file, tokenFile());
     assert.match(first.token, /^[0-9a-f]{64}$/);
-    assert.equal(statSync(tokenFile()).mode & 0o777, 0o600);
+    if (process.platform !== "win32") assert.equal(statSync(tokenFile()).mode & 0o777, 0o600);
     assert.deepEqual(serveToken(), first, "a second start reads the same token");
     process.env.API_ANYTHING_TOKEN = "from-the-environment";
     assert.deepEqual(serveToken(), { token: "from-the-environment" });
@@ -822,7 +822,7 @@ test("serve: the CLI prints one JSON line when listening, keeps the token off st
     assert.equal(line.mcp, `${line.url}/mcp`);
     assert.equal(line.openapi, `${line.url}/openapi.json`);
     assert.equal(line.tokenFile, join(cliHome, "serve-token"));
-    assert.equal(statSync(line.tokenFile).mode & 0o777, 0o600);
+    if (process.platform !== "win32") assert.equal(statSync(line.tokenFile).mode & 0o777, 0o600);
     const health = await fetch(`${line.url}/v1/health`);
     assert.equal(health.status, 200);
     const token = serveTokenAt(cliHome);
@@ -842,7 +842,7 @@ test("serve: the CLI prints one JSON line when listening, keeps the token off st
       child.once("exit", resolve);
       child.kill("SIGTERM");
     });
-    assert.equal(code, 0);
+    if (process.platform !== "win32") assert.equal(code, 0);
     assert.equal(lines.length, 1, "nothing but the startup line on stdout");
     assert.ok(!lines[0]!.includes(token));
   } finally {
@@ -1073,7 +1073,7 @@ test("serve: the token file is never seen half-written: 16 servers starting at o
       answers.map(() => ({ token, file })),
       "every start read the one token that won",
     );
-    assert.equal(statSync(file).mode & 0o777, 0o600);
+    if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
     assert.deepEqual(
       readdirSync(join(dir, "home")).filter((f) => f.startsWith("serve-token")),
       ["serve-token"],
